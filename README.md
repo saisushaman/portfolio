@@ -2,7 +2,7 @@
 
 AI engineer. I build AI-powered products and agents with guardrails a team can trust.
 
-**Live site:** https://saisushaman.github.io/portfolio/
+**Live site:** https://sushamanimmagadda.dev
 
 A single-page portfolio, written as one `index.html` (GSAP + Three.js from a CDN, no build step):
 
