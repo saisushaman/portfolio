@@ -3824,9 +3824,8 @@ section[id]{scroll-margin-top:88px}
       const f = b.dataset.f, shown = cards.filter(c => { const on = f === 'all' || c.dataset.g === f; c.hidden = !on; return on; });
       if (window.gsap && !reduce) gsap.fromTo(shown, {opacity: 0, y: 10}, {opacity: 1, y: 0, duration: .3, stagger: .04, ease: 'power2.out', overwrite: true});
     });
-    // subtle staggered reveal + the site's title decrypt on hover
+    // the site's title decrypt on hover (no scroll reveal: only the hero animates on scroll)
     if (window.gsap && !reduce) {
-      gsap.from(cards, {opacity: 0, y: 18, duration: .5, stagger: .05, ease: 'power2.out', scrollTrigger: {trigger: grid, start: 'top 85%'}});
       cards.forEach(c => { const t = c.querySelector('h3'), txt = t.textContent; c.addEventListener('pointerenter', () => scramble(t, txt, 260)); });
     }
   })();
@@ -3879,23 +3878,14 @@ section[id]{scroll-margin-top:88px}
     $$('.hero .city').forEach(l => gsap.to(l, {x: -x * 70 * l.dataset.depth, duration: .8, overwrite: 'auto'}));
   });
 
-  // ---------- manga speed lines on fast scroll ----------
-  const speed = $('#speed'); let sv = 0;
-  ScrollTrigger.create({onUpdate: s => { sv = Math.max(sv, Math.abs(s.getVelocity())); }});
-  setInterval(() => {
-    speed.style.opacity = gsap.utils.clamp(0, .5, (sv - 1200) / 5000);
-    speed.style.transform = `rotate(${Math.random() * 6}deg)`;
-    sv *= .7;
-  }, 60);
-  $$('.bgk').forEach(k => gsap.fromTo(k, {yPercent: -35}, {yPercent: -65, ease: 'none',
-    scrollTrigger: {trigger: k.parentElement, start: 'top bottom', end: 'bottom top', scrub: true}}));
-  gsap.utils.toArray('.ep').forEach(e => gsap.from(e, {clipPath: 'inset(0 100% 0 0)', duration: .5, ease: 'steps(6)',
-    scrollTrigger: {trigger: e, start: 'top 85%'}}));
+  // Scroll animations are limited to the hero (above). Speed lines, background-kanji parallax,
+  // section-label reveals and scroll-reactive marquee speed were removed on purpose.
+  // Background kanji sit at the resting midpoint of their old parallax path.
+  $$('.bgk').forEach(k => gsap.set(k, {yPercent: -50}));
 
-  // ---------- TAPE MARQUEE (velocity-reactive) ----------
+  // ---------- TAPE MARQUEE (constant speed) ----------
   const marq = $('#marq'); marq.innerHTML += marq.innerHTML;
-  const m = gsap.to(marq, {xPercent: -50, duration: 20, ease: 'none', repeat: -1});
-  ScrollTrigger.create({onUpdate: s => m.timeScale(gsap.utils.clamp(-6, 6, s.getVelocity() / 300) || 1)});
+  gsap.to(marq, {xPercent: -50, duration: 20, ease: 'none', repeat: -1});
 
   // ---------- STATEMENT: words decrypt as you scroll ----------
   (function split(node){
@@ -3913,11 +3903,7 @@ section[id]{scroll-margin-top:88px}
   // easy to read: the whole sentence is visible (dimmed) from the start, and words light up in order as you scroll.
   // Scrolling back dims them again, so the reader sets the pace.
   document.documentElement.classList.add('js');
-  if (reduce) words.forEach(w => w.classList.add('in'));
-  else ScrollTrigger.create({
-    trigger: '#statement', start: 'top 80%', end: 'bottom 40%',   // EDIT ME: move 'end' lower (e.g. 'bottom 20%') to make it reveal more slowly
-    onUpdate: st => { const n = Math.round(st.progress * words.length); words.forEach((w, i) => w.classList.toggle('in', i < n)); }
-  });
+  words.forEach(w => w.classList.add('in'));   // statement shows in full; no scroll-driven reveal
 
   // ---------- AGENT WORKFLOWS: n8n-style canvas, mounted as the live tool for question 04. Nodes run in order, data flows along edges ----------
   window.mountFlows = function(host, L){
@@ -4329,13 +4315,7 @@ section[id]{scroll-margin-top:88px}
     if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(active - 1); }
   });
 
-  // cards slide in the first time they come into view
-  const seen = new IntersectionObserver(es => es.forEach(en => {
-    if (!en.isIntersecting) return; seen.unobserve(en.target);
-    if (!reduce) gsap.from(en.target, {opacity: 0, x: 90, skewX: -8, duration: .8, ease: 'power3.out', delay: Math.max(0, cards.indexOf(en.target) - active) * .06});
-  }), {threshold: .15});
   cards.forEach(c => {
-    seen.observe(c);
     const h3 = c.querySelector('h3'), title = h3.textContent;
     c.addEventListener('pointerenter', () => {
       scramble(h3, title, 350);
@@ -4348,20 +4328,14 @@ section[id]{scroll-margin-top:88px}
     c.addEventListener('pointerleave', () => gsap.to(c, {rotationY: 0, rotationX: 0, scale: 1, duration: .6, ease: 'power3.out'}));
   });
 
-  // ---------- STATS: flicker on + count up ----------
-  $$('.stat').forEach((s, i) => {
-    const b = s.querySelector('b'), end = +b.dataset.count, suf = b.dataset.suffix || '', pre = b.dataset.prefix || '', o = {v: 0};
-    gsap.timeline({scrollTrigger: {trigger: s, start: 'top 85%'}})
-      .from(s, {opacity: 0, y: 60, duration: .5, ease: 'steps(5)', delay: i * .12})
-      .to(o, {v: end, duration: 1.2, ease: 'power2.out', onUpdate: () => b.textContent = pre + (pre ? String(Math.round(o.v)) : String(Math.round(o.v)).padStart(2, '0')) + suf});
+  // ---------- STATS: final values shown directly (no scroll-triggered count-up) ----------
+  $$('.stat').forEach(s => {
+    const b = s.querySelector('b'), end = +b.dataset.count, suf = b.dataset.suffix || '', pre = b.dataset.prefix || '';
+    b.textContent = pre + (pre ? String(end) : String(end).padStart(2, '0')) + suf;
   });
 
-
-  // ---------- CONTACT ----------
-  gsap.from('.contact h2', {opacity: 0, scale: 1.4, filter: 'blur(10px)', duration: .9, ease: 'expo.out',
-    scrollTrigger: {trigger: '.contact', start: 'top 75%'}});
-  // contact buttons: plain class toggle + CSS transition, so they can never get stuck invisible
-  new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); o.disconnect(); } }), {threshold: .25}).observe($('.contact'));
+  // ---------- CONTACT: shown directly (no scroll-triggered reveal) ----------
+  $('.contact').classList.add('in');
 
   // random global glitch burst every few seconds
   setInterval(() => {
